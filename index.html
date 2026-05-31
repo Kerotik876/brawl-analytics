@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brawl Prime Ultimate Analytics</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-main: #060913;
+            --bg-card: rgba(13, 20, 38, 0.85);
+            --border-line: rgba(255, 255, 255, 0.07);
+            --primary: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --accent-green: #4ade80;
+            --accent-orange: #fb923c;
+            --accent-red: #f87171;
+            --premium-gradient: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+            background: var(--bg-main);
+            background-image: 
+                radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 0% 80%, rgba(234, 179, 8, 0.02) 0%, transparent 40%);
+            color: var(--text-main);
+            margin: 0; padding: 0; min-height: 100vh; padding-bottom: 50px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .header { padding: 24px 16px 12px 16px; text-align: center; }
+        .header h1 { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(135deg, #fff 40%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header p { margin: 4px 0 0 0; font-size: 11px; color: #94a3b8; font-weight: 500; }
+
+        .premium-banner {
+            display: flex; margin: 0 16px 16px 16px; padding: 12px 14px; border-radius: 14px;
+            background: linear-gradient(135deg, rgba(234, 179, 8, 0.1) 0%, rgba(202, 138, 4, 0.03) 100%);
+            border: 1px solid rgba(234, 179, 8, 0.2); justify-content: space-between; align-items: center;
+        }
+        .premium-text-title { font-size: 13px; font-weight: 700; color: #eab308; }
+        .premium-text-desc { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+        .btn-buy-nav { background: var(--premium-gradient); color: #000; border: none; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+        .tabs { display: flex; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); margin: 0 16px 16px 16px; padding: 2px; border-radius: 10px; border: 1px solid var(--border-line); }
+        .tab-btn { flex: 1; background: none; border: none; padding: 8px 2px; font-size: 11px; font-weight: 600; color: #94a3b8; cursor: pointer; border-radius: 8px; }
+        .tab-btn.active { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+
+        .content-section { display: none; padding: 0 16px; }
+        .content-section.active { display: block; }
+
+        .card { background: var(--bg-card); backdrop-filter: blur(20px); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border-line); position: relative; overflow: hidden; }
+        .card-title { font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .badge { font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 600; background: rgba(255,255,255,0.05); color: #94a3b8; }
+        .badge.blue { background: rgba(56, 189, 248, 0.1); color: #38bdf8; }
+
+        .stats-bar { display: flex; gap: 12px; margin-bottom: 10px; font-size: 11px; font-weight: 600; color: #64748b; }
+        .stat-val { color: var(--accent-green); }
+
+        .filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+        .filter-scroll::-webkit-scrollbar { display: none; }
+        .filter-chip { white-space: nowrap; padding: 6px 12px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-line); border-radius: 16px; font-size: 12px; color: #94a3b8; cursor: pointer; }
+        .filter-chip.active { background: #ffffff; color: #060913; font-weight: 600; border-color: #ffffff; }
+
+        .setup-box { background: rgba(255, 255, 255, 0.01); border-radius: 8px; padding: 10px; margin: 10px 0; border: 1px solid var(--border-line); }
+
+        .premium-locked-blur { filter: blur(5px); pointer-events: none; user-select: none; opacity: 0.35; }
+        .paywall-inside-card { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(6, 9, 19, 0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; text-align: center; padding: 12px; box-sizing: border-box; }
+        .paywall-btn { background: var(--premium-gradient); color: #000; border: none; padding: 8px 16px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; margin-top: 6px; box-shadow: 0 4px 12px rgba(234,179,8,0.2); }
+
+        .custom-select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border-line); background: rgba(15, 23, 42, 0.9); font-size: 13px; color: #ffffff; margin-bottom: 12px; outline: none; font-weight: 600; }
+        .build-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+        .build-item { background: rgba(255,255,255,0.02); padding: 10px; border-radius: 8px; border: 1px solid var(--border-line); }
+        .build-title { font-size: 10px; color: var(--primary); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .build-value { font-size: 13px; font-weight: 600; color: #ffffff; line-height: 1.4; }
+
+        .modal-back { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); align-items: flex-end; }
+        .modal-window { width: 100%; background: #0b1120; border-radius: 20px 20px 0 0; padding: 20px 16px; box-sizing: border-box; border-top: 1px solid rgba(255,255,255,0.08); max-height: 85vh; overflow-y: auto; }
+
+        .modal-title { font-size: 17px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+        .modal-subtitle { font-size: 11px; color: #64748b; text-align: center; margin-bottom: 14px; }
+
+        .benefit-box { background: rgba(234, 179, 8, 0.03); border: 1px solid rgba(234, 179, 8, 0.12); border-radius: 12px; padding: 10px; margin-bottom: 14px; }
+        .benefit-item { font-size: 11px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+
+        .pay-option { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid var(--border-line); padding: 12px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+        .pay-name { font-size: 12px; font-weight: 700; }
+        .pay-price { font-size: 12px; font-weight: 700; color: #38bdf8; }
+        .pay-price.gold { color: #eab308; }
+
+        .close-modal-btn { width: 100%; background: rgba(255,255,255,0.03); border: none; padding: 10px; color: #ffffff; font-size: 12px; font-weight: 600; border-radius: 8px; margin-top: 4px; }
+        
+        .tier-row { display: flex; align-items: center; background: rgba(255,255,255,0.01); border-radius: 8px; margin-bottom: 8px; overflow: hidden; border: 1px solid var(--border-line); }
+        .tier-letter { width: 45px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; color: #000; flex-shrink: 0; }
+        .tier-list-brawlers { padding: 8px 12px; font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Brawl Prime</h1>
+        <p>Киберспортивная Аналитика & Киты Меты • 2026</p>
+    </div>
+
+    <div id="topPremiumBanner" class="premium-banner">
+        <div>
+            <div class="premium-text-title">👑 Доступ к закрытой базе данных</div>
+            <div class="premium-text-desc">Разблокируй скрытый слой меты и полный пул 40+ бравлеров</div>
+        </div>
+        <button class="btn-buy-nav" onclick="openPayMenu()">Активировать</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('builds')">⚙️ Билды (40)</button>
+        <button class="tab-btn" onclick="switchTab('counters')">🛡️ Контр-Пик (30)</button>
+        <button class="tab-btn" onclick="switchTab('helper')">⚔️ Сетапы Карт</button>
+        <button class="tab-btn" onclick="switchTab('tier')">📊 Тир-Лист</button>
+    </div>
+
+    <!-- ТАБ: ТОП БИЛДЫ (40 БРАВЛЕРОВ) -->
+    <div id="section-builds" class="content-section active">
+        <div class="card">
+            <div class="card-title">Сборки от Про-Игроков & Аналитиков</div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top:-4px; margin-bottom:12px;">Выбери бойца для получения раскладки по снаряжению, гаджетам и пассивным способностям:</p>
+            <select id="build-brawler" class="custom-select" onchange="generateBuild()">
+                <option value="">-- Выбрать бойца --</option>
+                <optgroup label="🆓 БЕСПЛАТНЫЙ ДОСТУП">
+                    <option value="edgar">Эдгар (Edgar)</option>
+                    <option value="mortis">Мортис (Mortis)</option>
+                    <option value="shelly">Шелли (Shelly)</option>
+                    <option value="colt">Кольт (Colt)</option>
+                    <option value="spike">Спайк (Spike)</option>
+                    <option value="leon">Леон (Leon)</option>
+                    <option value="crow">Ворон (Crow)</option>
+                    <option value="jessie">Джесси (Jessie)</option>
+                </optgroup>
+                <optgroup label="👑 PREMIUM ДОСТУП (ВЫСШАЯ ЛИГА)">
+                    <option value="moe">Мо (Moe)</option>
+                    <option value="clancy">Клэнси (Clancy)</option>
+                    <option value="meg">Мег (Meg)</option>
+                    <option value="sandy">Сэнди (Sandy)</option>
+                    <option value="gale">Гейл (Gale)</option>
+                    <option value="kenji">Кэндзи (Kenji)</option>
+                    <option value="frank">Фрэнк (Frank)</option>
+                    <option value="berry">Берри (Berry)</option>
+                    <option value="max">Макс (Max)</option>
+                    <option value="colette">Колетт (Colette)</option>
+                    <option value="piper">Пайпер (Piper)</option>
+                    <option value="angelo">Анжело (Angelo)</option>
+                    <option value="nani">Нани (Nani)</option>
+                    <option value="chester">Честер (Chester)</option>
+                    <option value="buster">Бастер (Buster)</option>
+                    <option value="amber">Амбер (Amber)</option>
+                    <option value="cordelius">Корделиус (Cordelius)</option>
+                    <option value="byron">Байрон (Byron)</option>
+                    <option value="kit">Кит (Kit)</option>
+                    <option value="draco">Драко (Draco)</option>
+                    <option value="rruffs">Генерал Гавс (Ruffs)</option>
+                    <option value="stu">Сту (Stu)</option>
+                    <option value="bea">Беа (Bea)</option>
+                    <option value="dynamike">Динамайк (Dynamike)</option>
+                    <option value="tick">Тик (Tick)</option>
+                    <option value="emz">Эмз (Emz)</option>
+                    <option value="tara">Тара (Tara)</option>
+                    <option value="bo">Бо (Bo)</option>
+                    <option value="gus">Гас (Gus)</option>
+                    <option value="maisie">Мэйси (Maisie)</option>
+                    <option value="rico">Рико (Rico)</option>
+                    <option value="surge">Сердж (Surge)</option>
+                </optgroup>
+            </select>
+            
+            <div id="build-display-wrapper" style="position:relative; min-height: 50px;">
+                <div id="build-paywall" class="paywall-inside-card" style="display:none;">
+                    <div style="font-size:13px; font-weight:700; color:#eab308;">🔒 Элитная Сборка Заблокирована</div>
+                    <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Этот боец входит в закрытую базу данных Pro-аналитики</div>
+                    <button class="paywall-btn" onclick="openPayMenu()">Открыть Premium за $3</button>
+                </div>
+                <div id="build-box" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ТАБ: УМНЫЙ КОНТР-ПИК (30 БРАВЛЕРОВ) -->
+    <div id="section-counters" class="content-section">
+        <div class="card">
+            <div class="card-title">Автоматический Драфт-Помощник</div>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top:-4px; margin-bottom:12px;">Кого взял соперник? Узнай точный контрвариант для закрытия стадии банов/пиков:</p>
+            <select id="enemy-brawler" class="custom-select" onchange="generateCounter()">
+                <option value="">-- Против кого играешь? --</option>
+                <optgroup label="🆓 БЕСПЛАТНЫЙ АНАЛИЗ">
+                    <option value="edgar">Эдгар (Edgar)</option>
+                    <option value="mortis">Мортис (Mortis)</option>
+                    <option value="frank">Фрэнк (Frank)</option>
+                    <option value="meg">Мег (Meg)</option>
+                    <option value="clancy">Клэнси (Clancy)</option>
+                </optgroup>
+                <optgroup label="👑 PREMIUM КОНТРПИКИ">
+                    <option value="moe">Мо (Moe)</option>
+                    <option value="sandy">Сэнди (Sandy)</option>
+                    <option value="kenji">Кэндзи (Kenji)</option>
+                    <option value="gale">Гейл (Gale)</option>
+                    <option value="piper">Пайпер (Piper)</option>
+                    <option value="angelo">Анжело (Angelo)</option>
+                    <option value="rico">Рико (Rico)</option>
+                    <option value="spike">Спайк (Spike)</option>
+                    <option value="crow">Ворон (Crow)</option>
+                    <option value="leon">Леон (Leon)</option>
+                    <option value="kit">Кит (Kit)</option>
+                    <option value="draco">Драко (Draco)</option>
+                    <option value="berry">Берри (Berry)</option>
+                    <option value="colette">Колетт (Colette)</option>
+                    <option value="dynamike">Динамайк (Dynamike)</option>
+                    <option value="tick">Тик (Tick)</option>
+                    <option value="emz">Эмз (Emz)</option>
+                    <option value="tara">Тара (Tara)</option>
+                    <option value="buster">Бастер (Buster)</option>
+                    <option value="cordelius">Корделиус (Cordelius)</option>
+                    <option value="byron">Байрон (Byron)</option>
+                    <option value="colt">Кольт (Colt)</option>
+                    <option value="jessie">Джесси (Jessie)</option>
+                    <option value="chester">Честер (Chester)</option>
+                    <option value="surge">Сердж (Surge)</option>
+                </optgroup>
+            </select>
+
+            <div id="counter-display-wrapper" style="position:relative; min-height: 50px;">
+                <div id="counter-paywall" class="paywall-inside-card" style="display:none;">
+                    <div style="font-size:13px; font-weight:700; color:#eab308;">🔒 Алгоритм Противодействия Закрыт</div>
+                    <div style="font-size:10px; color:#cbd5e1; margin-top:2px;">Разблокируй Premium, чтобы увидеть уязвимости этого бойца</div>
+                    <button class="paywall-btn" onclick="openPayMenu()">Разблокировать Аналитику</button>
+                </div>
+                <div id="counter-box" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ТАБ: СЕТАПЫ КАРТ -->
+    <div id="section-helper" class="content-section">
+        <div class="filter-scroll">
+            <div class="filter-chip active" onclick="filterMode('all', this)">Все карты</div>
+            <div class="filter-chip" onclick="filterMode('Захват кристаллов', this)">Гемы</div>
+            <div class="filter-chip" onclick="filterMode('Броулбол', this)">Броулбол</div>
+            <div class="filter-chip" onclick="filterMode('Нокаут', this)">Нокаут</div>
+        </div>
+        <div id="maps-container"></div>
+    </div>
+
+    <!-- ТАБ: ТИР-ЛИСТ -->
+    <div id="section-tier" class="content-section">
+        <div class="card">
+            <div class="card-title">Рейтинг Силы 3на3 / Ranked (Сезон 2026)</div>
+            <p style="font-size:11px; color:var(--text-muted); margin-top:-6px; margin-bottom:14px;">Статистика побед на основе анализа хай-ммр матчей и турнирных пиков.</p>
+            
+            <div class="tier-row">
+                <div class="tier-letter" style="background: #ef4444;">S+</div>
+                <div class="tier-list-brawlers"><b>Абсолютная Мета / Срочный Бан:</b><br><span style="color:#fff;">Клэнси, Мо, Мег, Сэнди, Кэндзи, Берри.</span><br><small style="color:var(--accent-green)">Универсальные пики, выигрывающие соло.</small></div>
+            </div>
+            <div class="tier-row">
+                <div class="tier-letter" style="background: #f97316;">S</div>
+                <div class="tier-list-brawlers"><b>Топовый Выбор:</b><br><span style="color:#fff;">Гейл, Фрэнк, Макс, Колетт, Рико, Пайпер, Честер.</span><br><small style="color:var(--primary)">Идеально для закрытия стадий драфта в 3на3.</small></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА ОПЛАТЫ -->
+    <div id="payModal" class="modal-back" onclick="closePayMenu(event)">
+        <div class="modal-window" onclick="event.stopPropagation()">
+            <div class="modal-title">🔥 Активация Premium Аналитики</div>
+            <div class="modal-subtitle">Твой ключ к доминированию и аппу 30-х рангов</div>
+
+            <div class="benefit-box">
+                <div class="benefit-item">📊 <b>Полная База (40+ бравлеров):</b> Скрытые сборки киберспортсменов.</div>
+                <div class="benefit-item">🧠 <b>Контр-Пики (30 самых опасных):</b> Алгоритм выигрыша стадии драфта.</div>
+                <div class="benefit-item">⚡ <b>Анти-Ассасин Модуль:</b> Сборки, ломающие Эдгаров в секунды.</div>
+            </div>
+
+            <div class="pay-option" onclick="payViaStars()">
+                <div class="pay-name">⭐ Telegram Stars (Авто-активация)</div>
+                <div class="pay-price gold">150 Stars</div>
+            </div>
+
+            <div class="pay-option" onclick="payViaCrypto()">
+                <div class="pay-name">⚡ CryptoBot (Чек на проверку)</div>
+                <div class="pay-price">$3.00</div>
+            </div>
+
+            <div class="pay-option" onclick="payViaManager()">
+                <div class="pay-name">💳 На карту в UAH (Чек на проверку)</div>
+                <div class="pay-price">120 UAH</div>
+            </div>
+
+            <button class="close-modal-btn" onclick="document.getElementById('payModal').style.display='none'">Отмена</button>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isPremium = urlParams.get('premium') === '1' || (tg.initDataUnsafe && tg.initDataUnsafe.start_param === 'premium');
+
+        if(isPremium) {
+            document.getElementById('topPremiumBanner').style.display = 'none';
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(`section-${tabName}`).classList.add('active');
+        }
+
+        function openPayMenu() { document.getElementById('payModal').style.display = 'flex'; }
+        function closePayMenu(e) { if(e.target === document.getElementById('payModal')) { document.getElementById('payModal').style.display = 'none'; } }
+
+        function payViaStars() { tg.sendData("action_pay_stars"); tg.close(); }
+        function payViaCrypto() { tg.sendData("pay_manual_crypto"); tg.close(); }
+        function payViaManager() { tg.sendData("pay_manual_uah"); tg.close(); }
+
+        // МАССИВНАЯ БАЗА ДАННЫХ: БИЛДЫ (40 БРАВЛЕРОВ)
+        const premiumBrawlersList = ["moe","clancy","meg","sandy","gale","kenji","frank","berry","max","colette","piper","angelo","nani","chester","buster","amber","cordelius","byron","kit","draco","rruffs","stu","bea","dynamike","tick","emz","tara","bo","gus","maisie","rico","surge"];
+        
+        const buildData = {
+            // Бесплатные (8)
+            edgar: "🔥 <b>Гаджет:</b> Летящий на ульте (Сверхзаряд)<br>⭐ <b>Пассивка:</b> Жесткая посадка<br>⚙️ <b>Снаряжение:</b> Урон + Щит<br>⚡ <b>Гиперзаряд:</b> Вспышка (Пробитие дефа)",
+            mortis: "🔥 <b>Гаджет:</b> Комбо-вращение<br>⭐ <b>Пассивка:</b> Свернутая змея (Дальность прыжка)<br>⚙️ <b>Снаряжение:</b> Урон + Скорость восстановления ХП",
+            shelly: "🔥 <b>Гаджет:</b> Перемотка (Рывок)<br>⭐ <b>Пассивка:</b> Контузия (Замедление)<br>⚙️ <b>Снаряжение:</b> Скорость в кустах + Урон",
+            colt: "🔥 <b>Гаджет:</b> Серебряная пуля (Пробитие стен)<br>⭐ <b>Пассивка:</b> Магнум (Скорость и дальность пули)<br>⚙️ <b>Снаряжение:</b> Перезарядка + Урон",
+            spike: "🔥 <b>Гаджет:</b> Игольчатая подушка<br>⭐ <b>Пассивка:</b> Крученая подача<br>⚙️ <b>Снаряжение:</b> Урон + Доп. Гаджет",
+            leon: "🔥 <b>Гаджет:</b> Упавший леденец (Инвиз зона)<br>⭐ <b>Пассивка:</b> След за дымом (Скорость)<br>⚙️ <b>Снаряжение:</b> Мифический инвиз + Урон",
+            crow: "🔥 <b>Гаджет:</b> Замедляющий токсин<br>⭐ <b>Пассивка:</b> Смертельный яд (-Урон врагов)<br>⚙️ <b>Снаряжение:</b> Ослабление + Урон",
+            jessie: "🔥 <b>Гаджет:</b> Пружина (Скорость атаки турели)<br>⭐ <b>Пассивка:</b> Магнетизм (Замедление ульты)<br>⚙️ <b>Снаряжение:</b> Питомец урон + Урон бравлера",
+            
+            // Премиум (32)
+            moe: "🔥 <b>Гаджет:</b> Скоростной проход<br>⭐ <b>Пассивка:</b> Прыгучие камни<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            clancy: "🔥 <b>Гаджет:</b> Тактическое отступление<br>⭐ <b>Пассивка:</b> Медаль за отвагу<br>⚙️ <b>Снаряжение:</b> Урон + Перезарядка",
+            meg: "🔥 <b>Гаджет:</b> Экстренный ремонт<br>⭐ <b>Пассивка:</b> Тяжелая броня<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            sandy: "🔥 <b>Гаджет:</b> Снотворное<br>⭐ <b>Пассивка:</b> Целебный песок<br>⚙️ <b>Снаряжение:</b> Скорость + Сверхзаряд ульты",
+            gale: "🔥 <b>Гаджет:</b> Вихрь (Анти-Ближники)<br>⭐ <b>Пассивка:</b> Бешеная пурга<br>⚙️ <b>Снаряжение:</b> Урон + Доп. Гаджет",
+            kenji: "🔥 <b>Гаджет:</b> Мастер переката<br>⭐ <b>Пассивка:</b> Острое лезвие<br>⚙️ <b>Снаряжение:</b> Щит + Урон",
+            frank: "🔥 <b>Гаджет:</b> Шумовое подавление<br>⭐ <b>Пассивка:</b> Спанч (Больше ХП)<br>⚙️ <b>Снаряжение:</b> Скорость + Урон",
+            berry: "🔥 <b>Гаджет:</b> Горький сироп<br>⭐ <b>Пассивка:</b> Хрустящая корочка<br>⚙️ <b>Снаряжение:</b> Щит + Перезарядка саппорта",
+            max: "🔥 <b>Гаджет:</b> Кроссовки с фазовым сдвигом<br>⭐ <b>Пассивка:</b> Заряженная пушка<br>⚙️ <b>Снаряжение:</b> Доп. гаджет + Урон",
+            colette: "🔥 <b>Гаджет:</b> Налечь на работу<br>⭐ <b>Пассивка:</b> Массовый налог (Щит)<br>⚙️ <b>Снаряжение:</b> Сверхзаряд + Урон",
+            piper: "🔥 <b>Гаджет:</b> Домашний рецепт (Наводка)<br>⭐ <b>Пассивка:</b> Кэшбек (Возврат патрона)<br>⚙️ <b>Снаряжение:</b> Урон + Перезарядка",
+            angelo: "🔥 <b>Гаджет:</b> Прыжок на волне<br>⭐ <b>Пассивка:</b> Цветение лилии<br>⚙️ <b>Снаряжение:</b> Урон + Скорость движения",
+            nani: "🔥 <b>Гаджет:</b> Вернуть отправителю<br>⭐ <b>Пассивка:</b> Сталь (Защита под ультой)<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            chester: "🔥 <b>Гаджет:</b> Кубики судьбы<br>⭐ <b>Пассивка:</b> Чет или нечет<br>⚙️ <b>Снаряжение:</b> Урон + Скорость",
+            buster: "🔥 <b>Гаджет:</b> Инструмент монтажа (Притяжка)<br>⭐ <b>Пассивка:</b> Режиссерская версия<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            amber: "🔥 <b>Гаджет:</b> Дикое пламя<br>⭐ <b>Пассивка:</b> Дикая заправка<br>⚙️ <b>Снаряжение:</b> Скорость в кустах + Урон",
+            cordelius: "🔥 <b>Гаджет:</b> Молчание ягнят (Запрет атак)<br>⭐ <b>Пассивка:</b> Грибные комбо<br>⚙️ <b>Снаряжение:</b> Скорость + Урон",
+            byron: "🔥 <b>Гаджет:</b> Самолечение<br>⭐ <b>Пассивка:</b> Пронзительный взгляд<br>⚙️ <b>Снаряжение:</b> Щит + Урон",
+            kit: "🔥 <b>Гаджет:</b> Картонная коробка (Инвиз)<br>⭐ <b>Пассивка:</b> Жажда власти<br>⚙️ <b>Снаряжение:</b> Доп. гаджет + Урон",
+            draco: { build: "🔥 <b>Гаджет:</b> Защитный аккорд<br>⭐ <b>Пассивка:</b> Соло-рок<br>⚙️ <b>Снаряжение:</b> ХП + Урон" }, // fallback handle string or wrapper
+            draco: "🔥 <b>Гаджет:</b> Защитный аккорд<br>⭐ <b>Пассивка:</b> Соло-рок<br>⚙️ <b>Снаряжение:</b> ХП + Урон",
+            rruffs: "🔥 <b>Гаджет:</b> Воздушная поддержка<br>⭐ <b>Пассивка:</b> Воздушное превосходство<br>⚙️ <b>Снаряжение:</b> Щит + Урон",
+            stu: "🔥 <b>Гаджет:</b> Прорыв зоны (Разрушение стен)<br>⭐ <b>Пассивка:</b> Глоток бензина (Хил)<br>⚙️ <b>Снаряжение:</b> Урон + Доп. Гаджет",
+            bea: "🔥 <b>Гаджет:</b> Медовая ловушка<br>⭐ <b>Пассивка:</b> Снижающая урон соты<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            dynamike: "🔥 <b>Гаджет:</b> Спиннер со станом<br>⭐ <b>Пассивка:</b> Демонтаж (+Урон ульты)<br>⚙️ <b>Снаряжение:</b> Урон + Скорость",
+            tick: "🔥 <b>Гаджет:</b> Запасная мина<br>⭐ <b>Пассивка:</b> Автома-Тика (Быстрый хил)<br>⚙️ <b>Снаряжение:</b> Мифическое здоровье + Урон",
+            emz: "🔥 <b>Гаджет:</b> Фен для волос (Отталкивание)<br>⭐ <b>Пассивка:</b> Плохая карма<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            tara: "🔥 <b>Гаджет:</b> Черные карты (Раскрытие кустов)<br>⭐ <b>Пассивка:</b> Черное исцеление<br>⚙️ <b>Снаряжение:</b> Питомец урон + Урон",
+            bo: "🔥 <b>Гаджет:</b> Тотем суперзаряда<br>⭐ <b>Пассивка:</b> Парящий орел (Видит кусты)<br>⚙️ <b>Снаряжение:</b> Урон + Скорость",
+            gus: "🔥 <b>Гаджет:</b> Взрывной дух<br>⭐ <b>Пассивка:</b> Духовный проводник<br>⚙️ <b>Снаряжение:</b> Урон + Щит",
+            maisie: "🔥 <b>Гаджет:</b> Шаг вперед (Рывок + Стан)<br>⭐ <b>Пассивка:</b> Точечный удар<br>⚙️ <b>Снаряжение:</b> Урон + Перезарядка",
+            rico: "🔥 <b>Гаджет:</b> Надувные шарики<br>⭐ <b>Пассивка:</b> Супер-отскок<br>⚙️ <b>Снаряжение:</b> Робо-урон + Скорость",
+            surge: "🔥 <b>Гаджет:</b> Защитный щит энергии<br>⭐ <b>Пассивка:</b> Заморозка уровня<br>⚙️ <b>Снаряжение:</b> Урон + Щит"
+        };
+
+        // БАЗА ДАННЫХ: КОНТР-ПИКИ (30 БРАВЛЕРОВ)
+        const premiumCountersList = ["moe","sandy","kenji","gale","piper","angelo","rico","spike","crow","leon","kit","draco","berry","colette","dynamike","tick","emz","tara","buster","cordelius","byron","colt","jessie","chester","surge"];
+
+        const counterData = {
+            edgar: { title: "Эдгар (Edgar)", counters: "🎯 Гейл (Gale), Сердж (Surge), Булл (Bull).", strat: "Держи ульту Гейла или прыжок Серджа строго под момент приземления Эдгара. Не отпускай его живым." },
+            mortis: { title: "Мортис (Mortis)", counters: "🎯 Тара (Tara), Гейл (Gale), Булл (Bull).", strat: "Держитесь кучно. Мортис беспомощен, если налетает на группу целей со сплеш-уроном." },
+            frank: { title: "Фрэнк (Frank)", counters: "🎯 Колетт (Colette), Клэнси (Clancy), Лу (Lou).", strat: "Фрэнк — это бесплатная ульта. Расстреливай издалека. Лу сбивает его атаку заморозкой." },
+            meg: { title: "Мег (Meg)", counters: "🎯 Колетт (Colette), Клэнси (Clancy), Грифф (Griff).", strat: "Сбивай первую форму робота массивным ДПС. Колетт сносит меху за 3 выстрела." },
+            clancy: { title: "Клэнси (Clancy)", counters: "🎯 Пайпер (Piper), Нани (Nani), Анжело (Angelo).", strat: "Души его на 1-м уровне силы. Не давай подходить к себе ближникам, на которых он набивает жетоны." },
+            
+            // Премиум (25)
+            moe: { title: "Мо (Moe)", counters: "🎯 Мортис (Mortis), Кэндзи (Kenji), Рико (Rico).", strat: "Выбивай его мобильными убийцами, уходящими от траектории отскока его камней." },
+            sandy: { title: "Сэнди (Sandy)", counters: "🎯 Тара (Tara), Виллоу (Willow), Эмз (Emz).", strat: "Используй гаджет Тары, чтобы подсветить врагов внутри песчаной бури Сэнди." },
+            kenji: { title: "Кэндзи (Kenji)", counters: "🎯 Шелли (Shelly), Булл (Bull), Чарли (Charlie).", strat: "Подавляется жестким берст-уроном в упор, который сильнее его механики вампиризма." },
+            gale: { title: "Гейл (Gale)", counters: "🎯 Пайпер (Piper), Белль (Belle), Кольт (Colt).", strat: "Гейл медленный и не имеет дальности. Переигрывай его по дистанции на открытых картах." },
+            piper: { title: "Пайпер (Piper)", counters: "🎯 Нани (Nani), Леон (Leon), Мортис (Mortis).", strat: "Нани возвращает её урон гаджетом, а Леон заходит со спины через невидимость." },
+            angelo: { title: "Анжело (Angelo)", counters: "🎯 Нани (Nani), Пайпер (Piper), Гавс (Ruffs).", strat: "Его стрелы долго заряжаются. Лови его на тайминге отпускания тетивы." },
+            rico: { title: "Рико (Rico)", counters: "🎯 Брок (Brock), Кольт (Colt), Ворон (Crow).", strat: "Ломай стены гаджетами, лишая Рико возможности делать рикошеты по углам." },
+            spike: { title: "Спайк (Spike)", counters: "🎯 Пайпер (Piper), Кольт (Colt), Белль (Belle).", strat: "У Спайка очень мало ХП. Избегай его кактусов, держась на максимальном радиусе стрельбы." },
+            crow: { title: "Ворон (Crow)", counters: "🎯 Поко (Poco), Байрон (Byron), Гас (Gus).", strat: "Хилеры полностью нивелируют его эффект яда. Не давай ему копить гиперзаряд." },
+            leon: { title: "Леон (Leon)", counters: "🎯 Тара (Tara), Джесси (Jessie), Бо (Bo).", strat: "Турели и мины отлично палят скрытые подходы Леона под инвизом." },
+            kit: { title: "Кит (Kit)", counters: "🎯 Чарли (Charlie), Шелли (Shelly), Булл (Bull).", strat: "Если Кит запрыгнул на тиммейта, Чарли убирает его коконом. Шелли сносит его с одного патрона." },
+            draco: { title: "Драко (Draco)", counters: "🎯 Корделиус (Cordelius), Колетт (Colette), Лу (Lou).", strat: "Убирай его в теневое царство Корделиуса, чтобы обнулить бафф его драконьей формы." },
+            berry: { title: "Берри (Berry)", counters: "🎯 Динамайк (Dynamike), Барли (Barley), Мортис (Mortis).", strat: "Выбивай его более дальнобойными метателями или режь ассасинами на флангах." },
+            colette: { title: "Колетт (Colette)", counters: "🎯 Пайпер (Piper), Белль (Belle), Леон (Leon).", strat: "Колетт слаба против тонких стрелков, так как её процентный урон наносит им мало дамага." },
+            dynamike: { title: "Динамайк (Dynamike)", counters: "🎯 Мортис (Mortis), Эдгар (Edgar), Сту (Stu).", strat: "Легкая мишень для любого быстрого ассасина, способного разорвать дистанцию за долю секунды." },
+            tick: { title: "Тик (Tick)", counters: "🎯 Мортис (Mortis), Эдгар (Edgar), Нани (Nani).", strat: "Используй голову Нани (ульту) через всю карту, чтобы взорвать его на месте респауна." },
+            emz: { title: "Эмз (Emz)", counters: "🎯 Сту (Stu), Мортис (Mortis), Пайпер (Piper).", strat: "Она сильна на средней дистанции. Заходи в мертвую зону (вплотную) или расстреливай издалека." },
+            tara: { title: "Тара (Tara)", counters: "🎯 Рико (Rico), Кольт (Colt), Пайпер (Piper).", strat: "Не собирайтесь вместе, чтобы не дать ей реализовать ультимативную черную дыру." },
+            buster: { title: "Бастер (Buster)", counters: "🎯 Колетт (Colette), Фрэнк (Frank), Эль Примо (El Primo).", strat: "Танки могут просто пройти сквозь его энергетический щит и нанести урон в ближнем бою." },
+            cordelius: { title: "Корделиус (Cordelius)", counters: "🎯 Шелли (Shelly), Булл (Bull), Гейл (Gale).", strat: "Если он забрал тебя в теневую зону, не паникуй, а веди его на свою дробовую дистанцию." },
+            byron: { title: "Байрон (Byron)", counters: "🎯 Мортис (Mortis), Эдгар (Edgar), Леон (Leon).", strat: "Уязвим к фланговым атакам. Не давай ему лечить танки, постоянно прессингуя позицию." },
+            colt: { title: "Кольт (Colt)", counters: "🎯 Пайпер (Piper), Нани (Nani), Сту (Stu).", strat: "Сту за счет постоянных рывков уворачивается от прямой линии огня Кольта." },
+            jessie: { title: "Джесси (Jessie)", counters: "🎯 Брок (Brock), Пайпер (Piper), Динамайк (Dynamike).", strat: "Уничтожай её турель Скраппи издалека, не заходя в зону рикошета её основных сфер." },
+            chester: { title: "Честер (Chester)", counters: "🎯 Пайпер (Piper), Белль (Belle), Рико (Rico).", strat: "Не подходи близко из-за его атаки из 4-х колокольчиков, расстреливай на дистанции." },
+            surge: { title: "Сердж (Surge)", counters: "🎯 Пайпер (Piper), Анжело (Angelo), Белль (Belle).", strat: "Не фидь его на 1-й стадии игры. Отрезай от кустов и держи дистанцию." }
+        };
+
+        function generateBuild() {
+            const val = document.getElementById('build-brawler').value;
+            const box = document.getElementById('build-box');
+            const paywall = document.getElementById('build-paywall');
+            
+            if(!val) { box.style.display = 'none'; paywall.style.display = 'none'; return; }
+            
+            if(!isPremium && premiumBrawlersList.includes(val)) {
+                box.style.display = 'block';
+                box.className = 'premium-locked-blur';
+                paywall.style.display = 'flex';
+                box.innerHTML = `<div class="build-grid"><div class="build-item"><div class="build-title">Скрытая информация</div><div class="build-value">Заблокировано премиум-системой драфта.</div></div></div>`;
+            } else {
+                box.className = '';
+                paywall.style.display = 'none';
+                box.style.display = 'block';
+                box.innerHTML = `
+                    <div class="build-grid">
+                        <div class="build-item">
+                            <div class="build-title">Оптимальный киберспорт-билд:</div>
+                            <div class="build-value">${buildData[val] || "Сборка анализируется про-игроками..."}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function generateCounter() {
+            const val = document.getElementById('enemy-brawler').value;
+            const box = document.getElementById('counter-box');
+            const paywall = document.getElementById('counter-paywall');
+            
+            if(!val) { box.style.display = 'none'; paywall.style.display = 'none'; return; }
+            
+            if(!isPremium && premiumCountersList.includes(val)) {
+                box.style.display = 'block';
+                box.className = 'premium-locked-blur';
+                paywall.style.display = 'flex';
+                box.innerHTML = `<div class="build-grid"><div class="build-item"><div class="build-title">Скрытый сектор</div><div class="build-value">Тактика защиты доступна только VIP-аналитикам.</div></div></div>`;
+            } else {
+                box.className = '';
+                paywall.style.display = 'none';
+                box.style.display = 'block';
+                const res = counterData[val];
+                box.innerHTML = `
+                    <div class="build-grid" style="margin-top:5px;">
+                        <div class="build-item">
+                            <div class="build-title" style="color:var(--accent-red);">${res.title}</div>
+                            <div class="build-value" style="font-size:12px; margin-bottom:8px;">${res.counters}</div>
+                            <div class="build-title">Стратегия противодействия:</div>
+                            <div class="build-value" style="font-size:11px; color:#94a3b8; font-weight:400;">${res.strat}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // КАРТЫ С КИБЕРСПОРТИВНЫМИ СВЯЗКАМИ
+        const freeMeta = [
+            { map: "Hard Rock Mine (Подрыв)", mode: "Захват кристаллов", wr: "68.4%", team: "🔹 Сэнди (Мид) | 🔹 Гейл (Лейн) | 🔹 Бастер (Танк)", strat: "Держим центр за счет зонинга Сэнди. Наглые влеты соперников контрятся вихрем Гейла под прикрытием щита Бастера." },
+            { map: "Backyard Bowl (Сетчатый забор)", mode: "Броулбол", wr: "71.2%", team: "🔹 Клэнси (ДПС) | 🔹 Макс (Саппорт) | 🔹 Колетт (Анти-Танк)", strat: "Ускорение Макс помогает быстро апнуть Клэнси до 3-й стадии. Колетт моментально спиливает вражеских Фрэнков и Мег." },
+            { map: "Shooting Star (Падающая звезда)", mode: "Нокаут", wr: "69.8%", team: "🔹 Пайпер (Снайпер) | 🔹 Анжело (Мид) | 🔹 Нани (Контр-Рейндж)", strat: "Максимальный урон на дистанции. Нани ловит вражеских снайперов на ошибках, Пайпер держит фланги." }
+        ];
+
+        function renderMaps(filter = 'all') {
+            const container = document.getElementById('maps-container');
+            container.innerHTML = '';
+            const filtered = filter === 'all' ? freeMeta : freeMeta.filter(m => m.mode === filter);
+            filtered.forEach(m => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-title"><span>📍 ${m.map}</span><span class="badge blue">${m.mode}</span></div>
+                    <div class="stats-bar"><span>Win Rate сетапа: <span class="stat-val">${m.wr}</span></span></div>
+                    <div class="setup-box"><div>${m.team}</div></div>
+                    <div style="font-size:12px; color:#64748b; line-height:1.5; padding-top:8px;"><b>План на игру:</b> ${m.strat}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterMode(mode, element) {
+            document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active'));
+            element.classList.add('active');
+            renderMaps(mode);
+        }
+
+        renderMaps();
+    </script>
+</body>
+</html>
